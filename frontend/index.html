@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UniChat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script>
+      try {
+        const theme = localStorage.getItem('unichat-theme');
+        if (theme === 'dark' || theme === 'copper') document.documentElement.dataset.theme = theme;
+      } catch (_) { /* Il tema chiaro resta disponibile anche senza storage. */ }
+    </script>
+    <link rel="stylesheet" href="./assets/css/styles.css" />
+    <link rel="stylesheet" href="./assets/css/redesign.css" />
+    <link rel="stylesheet" href="./assets/css/theme.css" />
+    <link rel="stylesheet" href="./assets/css/app-shell.css" />
+  </head>
+  <body>
+    <div class="splash-screen" id="splashScreen" aria-hidden="true">
+      <div class="splash-title">UniChat</div>
+    </div>
+
+    <main class="app-shell" id="appShell">
+      <aside class="server-rail" aria-label="Server">
+        <button class="brand-mark" id="homeButton" type="button" title="Home" aria-label="Vai alla home">U</button>
+        <div class="server-list" id="serverList" role="navigation" aria-label="I miei server"><span class="server-list-empty" id="serverListEmpty">Nessun server</span></div>
+        <button class="icon-button" id="newServerButton" type="button" title="Crea server" aria-label="Crea server"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+        <button class="icon-button" id="addServerInviteButton" type="button" title="Entra con invito" aria-label="Entra in un server con un invito"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h7v7M19 5l-9 9M19 14v5H5V5h5" /></svg></button>
+        <button class="game-rail-button" id="gameRailButton" type="button" title="Giochi" aria-label="Apri giochi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10c2 0 3 1 3.5 3l1 4c.4 1.8-.4 3-1.8 3-.8 0-1.4-.4-2-1.2L16 15H8l-1.7 1.8c-.6.8-1.2 1.2-2 1.2-1.4 0-2.2-1.2-1.8-3l1-4C4 9 5 8 7 8Z"/><path d="M7 11v4m-2-2h4"/><circle cx="16" cy="11.5" r=".7"/><circle cx="18" cy="13.5" r=".7"/></svg></button>
+      </aside>
+      <div class="server-context-menu hidden" id="serverContextMenu" role="menu" aria-label="Azioni server"></div>
+      <div class="message-context-menu hidden" id="messageContextMenu" role="menu" aria-label="Azioni messaggio"></div>
+
+      <section class="sidebar" id="appSidebar" aria-label="Navigazione">
+        <header class="sidebar-header">
+          <div>
+            <p class="eyebrow">UniChat</p>
+            <h1 id="workspaceTitle">Accesso</h1>
+          </div>
+        </header>
+
+        <nav class="sidebar-quick-actions hidden" id="sidebarQuickActions" aria-label="Azioni Home">
+          <button type="button" id="sidebarFriendsButton"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6m2 9v-2a6 6 0 0 0-3-5.2"/></svg><span>Amici</span><strong id="sidebarFriendsCount" class="hidden">0</strong></button>
+          <button type="button" id="sidebarRequestsButton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H8l-4 3V5Z"/><path d="M8 9h8m-8 4h5"/></svg><span>Richieste</span><strong id="sidebarRequestsCount" class="hidden">0</strong></button>
+          <button class="sidebar-add-friend" id="addFriendButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m4-10v8m-4-4h8"/></svg><span>Aggiungi amico</span></button>
+          <button id="openFavoritesButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.5l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9L12 3Z"/></svg><span>Preferiti</span></button>
+        </nav>
+
+        <div class="auth-panel" id="authPanel">
+          <div class="tabs" role="tablist" aria-label="Autenticazione">
+            <button class="tab active" data-auth-tab="login" type="button">Login</button>
+            <button class="tab" data-auth-tab="register" type="button">Registrati</button>
+          </div>
+
+          <form class="stack" id="loginForm">
+            <label>
+              Email
+              <input type="email" name="email" autocomplete="email" required />
+            </label>
+            <label>
+              Password
+              <span class="password-field"><input type="password" name="password" autocomplete="current-password" required /><button type="button" class="password-toggle" aria-label="Mostra password" aria-pressed="false" title="Mostra password">👁</button></span>
+            </label>
+            <button class="primary-button" type="submit">Entra</button>
+          </form>
+
+          <form class="stack hidden" id="registerForm">
+            <label>
+              Username
+              <input type="text" name="username" autocomplete="username" pattern="[A-Za-z0-9._-]{3,24}" placeholder="mario.rossi" required />
+            </label>
+            <label>
+              Nome completo
+              <input type="text" name="fullName" autocomplete="name" required />
+            </label>
+            <label>
+              Immagine profilo
+              <input type="file" name="file" id="registerAvatarFile" accept="image/*" />
+            </label>
+            <label>
+              Email
+              <input type="email" name="email" autocomplete="email" required />
+            </label>
+            <p class="hidden" id="registerEmailError" role="alert"></p>
+            <label>
+              Inserisci password
+              <span class="password-field"><input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="128" /><button type="button" class="password-toggle" aria-label="Mostra password" aria-pressed="false" title="Mostra password">👁</button></span>
+            </label>
+            <div class="password-strength" id="passwordStrength" role="meter" aria-label="Robustezza password" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span class="password-strength-track"><span class="password-strength-fill"></span></span><span class="password-strength-label" aria-live="polite">Inserisci una password di almeno 12 caratteri</span></div>
+            <label>
+              Conferma password
+              <span class="password-field"><input type="password" name="confirmPassword" autocomplete="new-password" required /><button type="button" class="password-toggle" aria-label="Mostra conferma password" aria-pressed="false" title="Mostra conferma password">👁</button></span>
+            </label>
+            <label>
+              Universita
+              <select name="universityId" id="universitySelect"></select>
+            </label>
+            <button class="primary-button" type="submit">Crea account</button>
+          </form>
+        </div>
+
+        <div class="workspace-panel hidden" id="workspacePanel" aria-label="Strumenti server">
+          <button class="secondary-button full-width" id="createServerFromSidebar" type="button">Nuovo server corso</button>
+          <div class="invite-panel">
+            <button class="secondary-button full-width" id="copyInviteButton" type="button">Copia invito server</button>
+            <div class="invite-manage hidden" id="inviteManage">
+              <label>Scadenza invito <input id="inviteExpiresAt" type="datetime-local" /></label>
+              <label>Usi massimi <input id="inviteMaxUses" type="number" min="1" max="100000" placeholder="Illimitati" /></label>
+              <button class="secondary-button full-width" id="rotateInviteButton" type="button">Crea nuovo invito</button>
+              <button class="ghost-button full-width" id="revokeInviteButton" type="button">Revoca invito</button>
+              <button class="secondary-button full-width" id="discoverabilityButton" type="button">Rendi scopribile</button>
+            </div>
+            <form class="invite-form" id="inviteForm">
+              <input type="text" name="inviteCode" id="inviteCodeInput" placeholder="Codice o link invito" aria-label="Codice o link invito" autocomplete="off" />
+              <button type="submit">Entra</button>
+            </form>
+          </div>
+          <button class="danger-button full-width hidden" id="deleteServerButton" type="button">Lascia server</button>
+        </div>
+
+        <section class="user-dock hidden" id="userDock" aria-label="Profilo utente">
+          <button class="user-card" id="profileButton" type="button" title="Apri profilo" aria-label="Apri profilo">
+            <div class="member-avatar" id="profileAvatar"></div>
+            <span class="user-card-identity">
+              <strong id="profileName">Utente</strong>
+              <span id="profileRole">Studente</span>
+            </span>
+          </button>
+          <div class="status-pill" id="connectionStatus">offline</div>
+          <div class="user-controls" aria-label="Controlli utente">
+            <button class="dock-button" id="muteButton" type="button" title="Disattiva microfono" aria-label="Disattiva microfono" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <path d="M12 19v3"></path>
+                <path d="M8 22h8"></path>
+              </svg>
+            </button>
+            <button class="dock-button" id="deafenButton" type="button" title="Disattiva audio" aria-label="Disattiva audio" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 14v-2a9 9 0 0 1 18 0v2"></path>
+                <path d="M5 14h3v7H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Z"></path>
+                <path d="M16 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3v-7Z"></path>
+              </svg>
+            </button>
+            <button class="dock-button" id="permissionsButton" type="button" title="Permessi" aria-label="Permessi">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3 20 7v5c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V7l8-4Z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+            </button>
+            <button class="dock-button" id="settingsButton" type="button" title="Impostazioni" aria-label="Impostazioni">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z"></path>
+                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2 3.4-.2-.1a1.7 1.7 0 0 0-2.1.4l-.1.1-3.4-2-.1-.2a1.7 1.7 0 0 0-1.8 0l-.1.2-3.4 2-.1-.1a1.7 1.7 0 0 0-2.1-.4l-.2.1-2-3.4.1-.1a1.7 1.7 0 0 0 .3-1.9v-.2L1 12l1.6-2.8V9a1.7 1.7 0 0 0-.3-1.9L2.2 7l2-3.4.2.1a1.7 1.7 0 0 0 2.1-.4l.1-.1 3.4 2 .1.2a1.7 1.7 0 0 0 1.8 0l.1-.2 3.4-2 .1.1a1.7 1.7 0 0 0 2.1.4l.2-.1 2 3.4-.1.1a1.7 1.7 0 0 0-.3 1.9v.2L23 12l-3.6 2.8v.2Z"></path>
+              </svg>
+            </button>
+            <button class="dock-button danger" id="logoutButton" type="button" title="Esci" aria-label="Esci">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 17l5-5-5-5"></path>
+                <path d="M15 12H3"></path>
+                <path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"></path>
+              </svg>
+            </button>
+          </div>
+        </section>
+      </section>
+      <div class="sidebar-resizer" id="sidebarResizer" role="separator" tabindex="0" aria-label="Ridimensiona barra laterale" aria-orientation="vertical" aria-valuemin="240" aria-valuemax="420" aria-valuenow="320"></div>
+      <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" tabindex="-1" aria-label="Chiudi navigazione"></button>
+
+      <section class="content-area" id="contentArea">
+        <header class="channel-header">
+          <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-label="Apri navigazione" aria-controls="appSidebar" aria-expanded="false">☰</button>
+          <div>
+            <span class="header-screen-icon" id="headerScreenIcon" aria-hidden="true">⌂</span>
+            <p class="eyebrow" id="channelType">Canale</p>
+            <h2 id="channelTitle">Benvenuto in UniChat</h2>
+          </div>
+          <div class="header-actions">
+            <button class="global-search-trigger hidden" id="globalSearchButton" type="button" aria-label="Apri ricerca globale"><span aria-hidden="true">⌕</span><span class="search-trigger-label">Cerca</span></button>
+            <button class="secondary-button hidden" id="memberToggleButton" type="button" aria-controls="memberPanel" aria-expanded="false">Membri</button>
+          </div>
+        </header>
+
+        <dialog id="globalSearchDialog" class="global-search-dialog">
+          <div class="global-search-head"><h2>Ricerca globale</h2><button type="button" id="globalSearchClose">Chiudi</button></div>
+          <div class="global-search-controls">
+            <input id="globalSearchInput" type="search" maxlength="80" placeholder="Cerca nei tuoi server e canali" autocomplete="off" aria-label="Ricerca globale" />
+            <select id="globalSearchScope" aria-label="Categoria">
+              <option value="member">I miei server</option>
+              <option value="channels">Canali accessibili</option>
+            </select>
+          </div>
+          <p id="globalSearchStatus" role="status"></p>
+          <div id="globalSearchResults" class="global-search-results"></div>
+          <div class="global-search-pages"><button id="globalSearchPrevious" type="button">Precedente</button><span id="globalSearchPage">1</span><button id="globalSearchNext" type="button">Successiva</button></div>
+        </dialog>
+
+        <section class="overview-bar hidden" id="overviewBar" aria-label="Strumenti rapidi">
+          <div class="overview-tabs">
+            <button class="overview-tab" type="button" data-overview-panel="channels" title="Canali">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9h16"></path>
+                <path d="M4 15h16"></path>
+                <path d="M10 3 8 21"></path>
+                <path d="m16 3-2 18"></path>
+              </svg>
+              <span>Canali</span>
+              <strong id="channelsBadge">0</strong>
+            </button>
+            <button class="overview-tab" type="button" data-overview-panel="friendSearch" title="Cerca amico">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M11 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"></path>
+                <path d="M3 21a8 8 0 0 1 16 0"></path>
+                <path d="m16 11 5 5"></path>
+                <path d="m21 11-5 5"></path>
+              </svg>
+              <span>Cerca amico</span>
+              <strong id="friendSearchBadge">0</strong>
+            </button>
+            <button class="overview-tab" type="button" data-overview-panel="directMessages" title="Messaggi privati"><span>Messaggi privati</span><strong id="directMessagesBadge" class="hidden">0</strong></button>
+            <button class="overview-tab" type="button" data-overview-panel="friendRequests" title="Richieste amicizia">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"></path>
+                <path d="M19 8v6"></path>
+                <path d="M16 11h6"></path>
+              </svg>
+              <span>Richieste amicizia</span>
+              <strong id="friendRequestsBadge">0</strong>
+            </button>
+            <button class="overview-tab" type="button" data-overview-panel="serverRequests" title="Richieste server">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="6" rx="2"></rect>
+                <rect x="4" y="14" width="16" height="6" rx="2"></rect>
+                <path d="m15 17 2 2 4-4"></path>
+              </svg>
+              <span>Richieste server</span>
+              <strong id="serverRequestsBadge">0</strong>
+            </button>
+            <button class="overview-tab" type="button" data-overview-panel="servers" title="Server disponibili">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="6" rx="2"></rect>
+                <rect x="4" y="14" width="16" height="6" rx="2"></rect>
+                <path d="M8 7h.01"></path>
+                <path d="M8 17h.01"></path>
+              </svg>
+              <span>Server disponibili</span>
+              <strong id="availableServersBadge">0</strong>
+            </button>
+          </div>
+          <div class="overview-panel hidden" id="overviewPanel">
+            <section class="overview-section hidden" data-overview-content="channels">
+              <h2>Canali</h2>
+              <div class="channel-list" id="channelList"></div>
+              <form class="channel-form hidden" id="channelForm">
+                <input type="text" name="name" placeholder="nuovo-canale" aria-label="Nome del nuovo canale" minlength="2" />
+                <select name="type" aria-label="Tipo canale">
+                  <option value="TEXT">Testo</option>
+                  <option value="VOICE">Chat vocale</option>
+                </select>
+                <button type="submit" aria-label="Crea canale">+</button>
+              </form>
+              <button class="secondary-button full-width" id="createChannelToggle" type="button" aria-expanded="false" aria-controls="channelForm">Crea canale</button>
+            </section>
+            <section class="overview-section hidden" data-overview-content="friendSearch">
+              <h2>Cerca amico</h2>
+              <form class="friend-form" id="friendForm">
+                <input type="text" name="username" id="friendUsernameInput" placeholder="username" aria-label="Username dell'amico" autocomplete="off" />
+                <button type="submit" aria-label="Invia richiesta di amicizia">+</button>
+              </form>
+              <button class="friend-counter" id="friendCounterButton" type="button">
+                <span>Amici</span>
+                <strong id="friendCount" class="hidden">0</strong>
+              </button>
+              <div class="friend-list" id="friendList"></div>
+              <div class="friend-search-list" id="friendSearchList"></div>
+            </section>
+            <section class="overview-section hidden" data-overview-content="directMessages"><div class="direct-message-list" id="directMessageList"></div></section>
+            <section class="overview-section hidden" data-overview-content="friendRequests">
+              <h2>Richieste amicizia</h2>
+              <div class="friend-request-list" id="friendRequestList"></div>
+            </section>
+            <section class="overview-section hidden" data-overview-content="serverRequests">
+              <h2>Richieste server</h2>
+              <div class="request-list" id="serverJoinRequestList"></div>
+            </section>
+            <section class="overview-section hidden" data-overview-content="servers">
+              <h2>Server disponibili</h2>
+              <div class="available-server-list" id="availableServerList"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="home-panel hidden" id="homePanel" aria-label="Home">
+          <div class="home-welcome">
+            <h2 tabindex="-1">Benvenuto su UniChat</h2>
+          </div>
+        </section>
+        <aside class="member-panel hidden" id="memberPanel" aria-label="Membri del server"><header><h3>Membri</h3><button type="button" id="closeMemberPanel" aria-label="Chiudi elenco membri">Chiudi</button></header><div class="member-list" id="memberList"></div></aside>
+
+        <div class="empty-state" id="emptyState">
+          <h2>Chat universitaria senza distrazioni</h2>
+          <p>Server per corsi, canali testuali e vocali, messaggi in tempo reale e accesso tramite account.</p>
+        </div>
+
+        <section class="game-panel hidden" id="gamePanel" aria-label="Gioco privato">
+          <div class="game-info">
+            <div>
+              <p class="eyebrow">Chat privata</p>
+              <h2 id="gameTitle">Tris</h2>
+            </div>
+            <p id="gameStatus">Scegli un utente online dal server.</p>
+          </div>
+          <div class="game-board" id="gameBoard"></div>
+          <div class="game-actions">
+            <button class="secondary-button" id="acceptGameButton" type="button">Accetta</button>
+            <button class="ghost-button" id="declineGameButton" type="button">Rifiuta</button>
+            <button class="secondary-button" id="restartGameButton" type="button">Rigioca</button>
+            <button class="ghost-button" id="closeGameButton" type="button">Chiudi</button>
+          </div>
+        </section>
+
+        <section class="admin-panel hidden" id="adminPanel" aria-label="Pannello admin">
+          <div class="admin-section">
+            <h2>Utenti</h2>
+            <form id="adminSearchForm" class="admin-toolbar"><input id="adminSearchInput" type="search" maxlength="80" placeholder="Cerca nome, email o username" aria-label="Cerca account" /><button class="secondary-button" type="submit">Cerca</button></form>
+            <p id="adminStatus" role="status"></p>
+            <div class="admin-list" id="adminUsers"></div>
+            <div class="admin-toolbar"><button class="secondary-button" id="adminPrevPage" type="button">Precedente</button><span id="adminPageLabel"></span><button class="secondary-button" id="adminNextPage" type="button">Successiva</button></div>
+          </div>
+          <div class="admin-section">
+            <h2>Server</h2>
+            <div class="admin-list" id="adminServers"></div>
+          </div>
+          <div class="admin-section">
+            <h2>Registro operazioni</h2>
+            <div class="admin-list" id="adminAudit"></div>
+          </div>
+        </section>
+
+        <section class="admin-panel hidden" id="superAdminPanel" aria-label="Pannello SuperAdmin">
+          <div class="admin-section">
+            <h2>Pannello SuperAdmin · Utenti</h2>
+            <form id="superAdminSearchForm" class="admin-toolbar"><input id="superAdminSearchInput" type="search" maxlength="80" placeholder="Cerca nome utente o email" aria-label="Cerca account" /><button class="secondary-button" type="submit">Cerca</button></form>
+            <p id="superAdminStatus" role="status"></p>
+            <div class="admin-list" id="superAdminUsers"></div>
+            <div class="admin-toolbar"><button class="secondary-button" id="superAdminPrevPage" type="button">Precedente</button><span id="superAdminPageLabel"></span><button class="secondary-button" id="superAdminNextPage" type="button">Successiva</button></div>
+          </div>
+          <div class="admin-section">
+            <h2>Università disponibili</h2>
+            <p>Le università create qui compaiono nella registrazione degli utenti. Puoi eliminare quelle senza utenti o server collegati.</p>
+            <form id="superAdminUniversityForm" class="stack">
+              <label>Nome università <input name="name" type="text" minlength="2" maxlength="100" required placeholder="Es. Università di Roma" /></label>
+              <label>Dominio <input name="domain" type="text" minlength="4" maxlength="253" required placeholder="Es. uniroma.it" /></label>
+              <button class="primary-button" type="submit">Aggiungi università</button>
+            </form>
+            <div class="admin-list" id="superAdminUniversities"></div>
+          </div>
+          <div class="admin-section"><h2>Server</h2><div class="admin-list" id="superAdminServers"></div></div>
+          <div class="admin-section"><h2>Registro operazioni</h2><div class="admin-list" id="superAdminAudit"></div></div>
+        </section>
+
+        <section class="call-history hidden" id="callHistory" aria-label="Storico chiamate">
+          <div class="call-history-header">
+            <h3>Storico chiamate</h3>
+          </div>
+          <div class="call-history-list" id="callHistoryList"></div>
+        </section>
+
+        <div class="messages hidden" id="messages"></div>
+
+        <section class="voice-panel hidden" id="voicePanel" aria-label="Chat vocale">
+          <div class="voice-copy">
+            <h2 id="voiceTitle">Chat vocale</h2>
+            <p id="voiceStatus" role="status" aria-live="polite">Controlla webcam e microfono, poi premi Entra.</p>
+          </div>
+          <div class="voice-videos" id="voiceVideos"></div>
+          <div class="voice-actions">
+            <button class="secondary-button" id="voiceMicButton" type="button" aria-pressed="true">Disattiva microfono</button>
+            <button class="secondary-button" id="voiceCameraButton" type="button" aria-pressed="true">Disattiva videocamera</button>
+            <button class="primary-button" id="joinVoiceButton" type="button">Entra</button>
+            <button class="secondary-button hidden" id="voiceShareScreenButton" type="button">Condividi schermo totale</button>
+            <button class="secondary-button hidden" id="voiceShareWindowButton" type="button">Condividi finestra singola</button>
+            <button class="secondary-button hidden" id="voiceStopShareButton" type="button">Interrompi condivisione</button>
+            <button class="danger-button hidden" id="leaveVoiceButton" type="button">Esci</button>
+          </div>
+          <div class="remote-audio" id="remoteAudio"></div>
+        </section>
+
+        <section class="call-panel hidden" id="callPanel" aria-label="Chiamata privata">
+          <div class="call-header">
+            <div>
+              <p class="eyebrow">Chiamata privata</p>
+              <h2 id="callTitle">Chiamata privata</h2>
+            </div>
+            <p id="callStatus" role="status" aria-live="polite">Connessione in corso...</p>
+          </div>
+          <div class="call-videos">
+            <video id="remoteVideo" autoplay playsinline></video>
+            <video id="localVideo" autoplay playsinline muted></video>
+          </div>
+          <audio id="remoteCallAudio" autoplay controls aria-label="Audio della chiamata"></audio>
+          <div class="call-actions">
+            <button class="primary-button hidden" id="acceptCallButton" type="button">Accetta</button>
+            <button class="ghost-button hidden" id="declineCallButton" type="button">Rifiuta</button>
+            <button class="secondary-button hidden" id="callMicButton" type="button" aria-pressed="true">Disattiva microfono</button>
+            <button class="secondary-button hidden" id="callCameraButton" type="button" aria-pressed="true">Disattiva videocamera</button>
+            <button class="danger-button" id="endCallButton" type="button">Termina chiamata</button>
+          </div>
+        </section>
+
+        <form class="composer hidden" id="messageForm">
+          <div class="composer-input"><input type="text" name="content" id="messageInput" maxlength="1000" placeholder="Scrivi un messaggio..." aria-label="Scrivi un messaggio" aria-autocomplete="list" aria-controls="slashCommandMenu" aria-expanded="false" autocomplete="off" /><button type="button" id="emojiButton" class="emoji-button" aria-label="Scegli emoji" aria-controls="emojiPicker" aria-expanded="false">😊</button></div>
+          <div id="emojiPicker" class="emoji-picker hidden" role="group" aria-label="Scegli emoji"></div>
+          <div class="slash-command-menu hidden" id="slashCommandMenu" role="listbox" aria-label="Comandi rapidi"></div>
+          <button class="call-composer-button hidden" id="audioCallButton" type="button" title="Avvia chiamata audio" aria-label="Avvia chiamata audio"><span aria-hidden="true">☎</span><span>Chiama</span></button>
+          <button class="call-composer-button hidden" id="videoCallButton" type="button" title="Avvia videochiamata" aria-label="Avvia videochiamata">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2"></rect><path d="m16 10 6-4v12l-6-4"></path></svg><span>Video</span>
+          </button>
+          <label class="file-button" title="Allega file">
+            <input type="file" id="messageFileInput" aria-label="Allega file" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.zip,.txt,.wav,.ogg,.mp3,.mp4,.webm" />
+            <span>+</span>
+          </label>
+          <div class="composer-attachment hidden" id="messageAttachmentPreview" aria-live="polite"></div>
+          <button class="primary-button" type="submit">Invia</button>
+        </form>
+      </section>
+    </main>
+
+    <dialog id="serverDialog">
+      <form class="dialog-card" id="serverForm" method="dialog">
+        <header>
+          <h2>Crea server</h2>
+          <button class="icon-button" id="closeServerDialog" type="button" title="Chiudi">x</button>
+        </header>
+        <label>
+          Nome
+          <input type="text" name="name" placeholder="Informatica 2026" minlength="2" required />
+        </label>
+        <label>
+          Descrizione
+          <textarea name="description" rows="3" placeholder="Gruppo per lezioni, materiali e studio"></textarea>
+        </label>
+        <label class="hidden" id="creatorServerUniversityField">
+          Università del server
+          <select name="universityId" id="creatorServerUniversity" disabled></select>
+        </label>
+        <button class="primary-button" value="default" type="submit">Crea</button>
+      </form>
+    </dialog>
+
+    <dialog id="friendDialog" class="compact-dialog" aria-labelledby="friendDialogTitle"><div class="dialog-card"><header><h2 id="friendDialogTitle">Aggiungi un amico</h2><button type="button" class="icon-button" id="closeFriendDialog" aria-label="Chiudi">×</button></header><div id="friendDialogSlot"></div></div></dialog>
+    <dialog id="friendsDialog" class="compact-dialog social-dialog" aria-labelledby="friendsDialogTitle"><div class="dialog-card"><header><h2 id="friendsDialogTitle">Amici</h2><button type="button" class="icon-button" id="closeFriendsDialog" aria-label="Chiudi amici">×</button></header><section aria-label="I tuoi amici"><div id="homeFriendsSlot"></div></section><button class="primary-button" id="friendsAddButton" type="button">Aggiungi un amico</button></div></dialog>
+    <dialog id="requestsDialog" class="compact-dialog social-dialog" aria-labelledby="requestsDialogTitle"><div class="dialog-card"><header><h2 id="requestsDialogTitle">Richieste</h2><button type="button" class="icon-button" id="closeRequestsDialog" aria-label="Chiudi richieste">×</button></header><section aria-label="Richieste di amicizia"><h3>Amicizia</h3><div id="homeRequestsSlot"></div></section><section aria-label="Richieste server"><h3>Server</h3><div id="homeServerRequestsSlot"></div></section><button class="secondary-button" id="requestsAddButton" type="button">Cerca un amico</button></div></dialog>
+    <dialog id="inviteDialog" class="compact-dialog" aria-labelledby="inviteDialogTitle"><div class="dialog-card"><header><h2 id="inviteDialogTitle">Entra in un server</h2><button type="button" class="icon-button" id="closeInviteDialog" aria-label="Chiudi">×</button></header><p>Incolla un codice o un link invito.</p><div id="inviteDialogSlot"></div></div></dialog>
+    <dialog id="serverSettingsDialog" class="server-settings-dialog" aria-labelledby="serverSettingsTitle"><div class="dialog-card"><header><h2 id="serverSettingsTitle">Impostazioni server</h2><button type="button" class="icon-button" id="closeServerSettingsDialog" aria-label="Chiudi impostazioni server">×</button></header><form id="serverSettingsForm" class="stack"><label>Nome server<input id="serverSettingsName" name="name" type="text" minlength="2" maxlength="80" required /></label><label>Descrizione<textarea id="serverSettingsDescription" name="description" maxlength="1000" rows="2"></textarea></label><button class="primary-button" type="submit">Salva modifiche</button></form><section class="server-settings-section" id="serverInviteSettings"><h3>Inviti e visibilità</h3><input id="serverInviteLink" class="hidden" type="text" readonly aria-label="Link invito da copiare" /><div id="serverSettingsInviteSlot"></div></section><section class="server-settings-section"><h3>Gestione</h3><div id="serverSettingsDangerSlot"></div></section></div></dialog>
+    <dialog id="renameChannelDialog" class="compact-dialog" aria-labelledby="renameChannelTitle"><form id="renameChannelForm" class="dialog-card"><header><h2 id="renameChannelTitle">Rinomina canale</h2><button type="button" class="icon-button" id="closeRenameChannelDialog" aria-label="Chiudi">×</button></header><label>Nome canale<input id="renameChannelName" name="name" type="text" minlength="2" maxlength="80" required /></label><button class="primary-button" type="submit">Salva nome</button></form></dialog>
+    <dialog id="favoritesDialog" class="compact-dialog favorites-dialog" aria-labelledby="favoritesDialogTitle"><div class="dialog-card"><header><h2 id="favoritesDialogTitle">Messaggi preferiti</h2><button type="button" class="icon-button" id="closeFavoritesDialog" aria-label="Chiudi preferiti">×</button></header><p id="favoritesStatus" role="status"></p><div id="favoritesList" class="favorites-list"></div></div></dialog>
+
+    <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogMessage">
+      <div class="confirm-card">
+        <div class="confirm-icon" aria-hidden="true">!</div>
+        <div class="confirm-copy">
+          <p class="eyebrow">Conferma azione</p>
+          <h2 id="confirmDialogTitle">Sei sicuro?</h2>
+          <p id="confirmDialogMessage"></p>
+        </div>
+        <div class="confirm-actions">
+          <button class="secondary-button" id="confirmCancelButton" type="button">Annulla</button>
+          <button class="danger-button" id="confirmAcceptButton" type="button">Conferma</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="gameDialog">
+      <div class="dialog-card game-launcher">
+        <header>
+          <div>
+            <p class="eyebrow">Gioco</p>
+            <h2>Giochi</h2>
+          </div>
+          <button class="icon-button" id="closeGameDialog" type="button" title="Chiudi">x</button>
+        </header>
+        <div class="game-type-tabs" role="tablist" aria-label="Scegli gioco">
+          <button class="active" type="button" data-game-type="TICTACTOE">Tris</button>
+          <button type="button" data-game-type="HANGMAN">Impiccato</button>
+        </div>
+        <div class="game-launcher-actions">
+          <button class="primary-button" id="sendGameLinkButton" type="button">Manda link nella chat</button>
+        </div>
+        <div>
+          <p class="eyebrow">Gioca con un amico</p>
+          <div class="game-launcher-list" id="gameFriendList"></div>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="settingsDialog">
+      <div class="dialog-card settings-panel">
+        <header>
+          <div>
+            <p class="eyebrow">Account</p>
+            <h2>Impostazioni</h2>
+          </div>
+          <button class="icon-button" id="closeSettingsDialog" type="button" title="Chiudi">x</button>
+        </header>
+
+        <form class="settings-form" id="settingsProfileForm">
+          <div class="settings-profile-preview">
+            <div class="avatar" id="settingsAvatarPreview"></div>
+            <div>
+              <strong id="settingsPreviewName">Utente</strong>
+              <span id="settingsPreviewHandle">@utente</span>
+            </div>
+          </div>
+          <label>
+            Nome completo
+            <input type="text" id="settingsFullName" name="fullName" minlength="2" required />
+          </label>
+          <label>
+            Immagine profilo
+            <input type="file" id="settingsAvatarFile" name="file" accept="image/*" />
+          </label>
+          <button class="primary-button" type="submit">Salva profilo</button>
+        </form>
+
+        <section class="settings-section appearance-settings">
+          <h3>Aspetto</h3>
+          <p>Scegli come visualizzare UniChat su questo browser.</p>
+          <fieldset class="theme-options">
+            <legend>Tema</legend>
+            <label class="theme-option">
+              <input type="radio" name="theme" value="light" checked />
+              <span class="theme-preview theme-preview-light" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>Chiaro</span>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="theme" value="dark" />
+              <span class="theme-preview theme-preview-dark" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>Scuro</span>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="theme" value="copper" />
+              <span class="theme-preview theme-preview-copper" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>Nero e Rame</span>
+            </label>
+          </fieldset>
+        </section>
+
+        <section class="settings-section">
+          <h3>Blocca amici</h3>
+          <div class="settings-list" id="settingsFriendBlockList"></div>
+        </section>
+
+        <section class="settings-section">
+          <h3>Utenti bloccati</h3>
+          <div class="settings-list" id="settingsBlockedList"></div>
+        </section>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/assets/vendor/livekit-client.js"></script>
+    <script src="./assets/js/app.js" type="module"></script>
+  </body>
+</html>
